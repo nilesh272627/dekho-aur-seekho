@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dekho aur Seekho: Visual Science</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3fb;--card:#fff;--ink:#14213d;--mute:#52607a;--line:#d5deee;--accent:#3346c9;--sun:#ffb703;--sky:#cfe6ff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1630;--card:#182344;--ink:#eef2ff;--mute:#aab6d6;--line:#2d3b66;--accent:#8fa0ff;--sky:#22356a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Baloo 2",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+main{max-width:38rem;margin:auto;padding:1.25rem}
+h1{font-size:2.4rem;line-height:1.1;margin:.5rem 0}h2{margin:1.25rem 0 .25rem}
+p,#count{color:var(--mute)}
+button{font:inherit;font-weight:600;padding:.6rem 1.1rem;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],#next{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+#scene{font-size:4.5rem;text-align:center;background:linear-gradient(var(--sky) 65%,var(--card));border-radius:2rem 2rem .75rem .75rem;border-bottom:6px solid var(--sun);padding:2.5rem .5rem;margin:1rem 0 .5rem}
+progress{width:100%;height:.5rem;accent-color:var(--accent)}
+#opts button{display:block;width:100%;margin-bottom:.6rem;text-align:left;border-radius:.8rem}
+</style></head><body><main>
+<h1>Dekho aur Seekho</h1>
+<p>Topic chuno, step by step dekho, phir quiz do.</p>
+<div class="row" id="tabs"></div>
+<div id="scene" aria-hidden="true"></div>
+<progress id="bar" aria-label="Lesson progress"></progress>
+<h2 id="title"></h2><p id="text"></p>
+<div class="row"><button id="prev">Pichla</button><button id="next">Agla</button><span id="count"></span></div>
+<h2>Quiz</h2><p id="q"></p><div id="opts"></div><p id="result" aria-live="polite"></p>
+<button id="nextq">Agla sawaal</button>
+</main>
+<script>
+// Naya topic jodne ke liye is list mein ek aur object add karo
+const topics=[
+{name:"Water cycle",more:[["Baadal se paani girne ko kya kehte hain?", ["Precipitation", "Evaporation", "Condensation"], 0], ["Water cycle ko energy mukhya roop se kahan se milti hai?", ["Chaand", "Suraj", "Hawa"], 1]],steps:[["☀️🌊","Evaporation","Suraj ki garmi se paani bhaap ban kar upar jata hai."],["💨☁️","Condensation","Upar thandak mein bhaap chhoti boondon se baadal banati hai."],["🌧️⛰️","Precipitation","Boondein bhaari hokar baarish ya barf ban kar girti hain."],["🏞️🌊","Collection","Paani nadiyon, zameen aur samudra mein jama hota hai."]],
+q:"Bhaap se baadal banne ko kya kehte hain?",o:["Evaporation","Condensation","Collection"],a:1},
+{name:"Photosynthesis",more:[["Roshni pakadne wala pigment kaunsa hai?", ["Haemoglobin", "Melanin", "Chlorophyll"], 2], ["Paudha paani mukhya roop se kahan se leta hai?", ["Jadon se", "Phoolon se", "Beejon se"], 0]],steps:[["🌱💧","Paani","Jadein mitti se paani leti hain."],["🍃💨","Carbon dioxide","Pattiyan hawa se CO₂ leti hain."],["☀️🍃","Roshni","Chlorophyll sooraj ki roshni pakadta hai."],["🍬🫧","Khaana aur oxygen","Paudha glucose banata hai aur oxygen chhodta hai."]],
+q:"Photosynthesis mein paudha kaunsi gas chhodta hai?",o:["Oxygen","Carbon dioxide","Nitrogen"],a:0},
+{name:"Din aur raat",more:[["Dharti ko ek chakkar ghoomne mein lagbhag kitna samay lagta hai?", ["1 saal", "24 ghante", "1 mahina"], 1], ["Suraj kis disha se ugta dikhta hai?", ["Poorab", "Pashchim", "Uttar"], 0]],steps:[["🌍🔄","Ghoomti Dharti","Dharti apni dhuri par ghoomti hai, lagbhag 24 ghante mein ek chakkar."],["☀️🌍","Din","Jo hissa Suraj ki taraf hai, wahan din hota hai."],["🌙🌌","Raat","Jo hissa Suraj se door mukh kiye hai, wahan raat hoti hai."]],
+q:"Din aur raat kyun hote hain?",o:["Suraj Dharti ke chakkar lagata hai","Chaand Suraj ko dhakta hai","Dharti apni dhuri par ghoomti hai"],a:2}];
+const $=id=>document.getElementById(id);
+let t=0,s=0,n=0,score=0,list=[];
+function step(){const [icon,title,text]=topics[t].steps[s];$("scene").textContent=icon;$("title").textContent=title;$("text").textContent=text;$("count").textContent=`Step ${s+1} / ${topics[t].steps.length}`;$("bar").max=topics[t].steps.length;$("bar").value=s+1;$("prev").disabled=s==0;$("next").disabled=s==topics[t].steps.length-1}
+function topic(i){t=i;s=0;[...$("tabs").children].forEach((b,j)=>b.setAttribute("aria-pressed",i==j));
+const x=topics[t];list=[[x.q,x.o,x.a],...x.more];n=0;score=0;quiz();step()}
+function quiz(){const [q,o,a]=list[n];let done=false;$("q").textContent=`${n+1}/${list.length}. ${q}`;$("result").textContent="";$("opts").innerHTML="";$("nextq").hidden=true;
+o.forEach((x,j)=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>{if(done)return;done=true;if(j==a)score++;
+$("result").textContent=(j==a?"✅ Sahi jawab!":"❌ Sahi jawab: "+o[a])+(n==list.length-1?` Score: ${score}/${list.length}`:"");
+$("nextq").hidden=false;$("nextq").textContent=n==list.length-1?"Quiz dobara do":"Agla sawaal"};$("opts").append(b)})}
+$("nextq").onclick=()=>{if(n==list.length-1){n=0;score=0}else n++;quiz()};
+topics.forEach((x,i)=>{const b=document.createElement("button");b.textContent=x.name;b.onclick=()=>topic(i);$("tabs").append(b)});
+$("prev").onclick=()=>{s--;step()};$("next").onclick=()=>{s++;step()};
+topic(0);
+</script></body></html>
